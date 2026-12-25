@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MaxDoze</string>
+
+    <!-- Main screen -->
+    <string name="shizuku_ok">Shizuku OK</string>
+    <string name="shizuku_permission">Autorizar Shizuku</string>
+    <string name="shizuku_offline">Shizuku inativo</string>
+    <string name="battery_status_title">Status da bateria</string>
+    <string name="bypass_active">Bypass Ativo</string>
+    <string name="bypass_inactive">Bypass Inativo</string>
+    <string name="charger_connected">Carregador conectado</string>
+    <string name="charger_pd_hint">Carregador conectado (use USB PD/PPS)</string>
+    <string name="charger_disconnected">Desconectado (na bateria)</string>
+
+    <string name="direct_cut_title">Corte Direto</string>
+    <string name="direct_cut_subtitle">Pausar carga agora e alimentar a placa via USB PD</string>
+    <string name="direct_cut_enable">Ativar bypass agora (%1$d%%)</string>
+    <string name="direct_cut_disable">Desativar bypass direto</string>
+
+    <string name="threshold_title">Corte por Percentual</string>
+    <string name="threshold_subtitle">Ativar bypass automaticamente ao atingir o limite</string>
+    <string name="threshold_target_label">Limite alvo</string>
+
+    <string name="shizuku_help">Abra o app Shizuku, inicie o serviço e toque em \"Autorizar Shizuku\" acima.</string>
+    <string name="error_plug_charger">Conecte um carregador USB PD/PPS para ativar o bypass.</string>
+    <string name="error_shizuku_required">Autorize o Shizuku antes de ativar o bypass.</string>
+    <string name="error_command_failed">Falha ao aplicar comando no sistema via Shizuku.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Monitor de Bypass</string>
+    <string name="notif_channel_desc">Controla o Bypass Charging (USB PD) em segundo plano</string>
+    <string name="notif_title_active">Bypass Ativo (%1$d%%)</string>
+    <string name="notif_title_monitoring">Monitorando carga (%1$d%% / alvo %2$d%%)</string>
+    <string name="notif_text_direct">Corte direto ativo • Alimentação direta via USB PD</string>
+    <string name="notif_text_threshold">Corte automático em %1$d%%</string>
+    <string name="notif_action_stop">Desativar</string>
+
+    <!-- About screen (AMSI72 standard) -->
+    <string name="about_title">Sobre</string>
+    <string name="about_version_format">Versão v%1$s (%2$d)</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_feedback">Enviar sugestão ou erro</string>
+    <string name="about_privacy">Política de privacidade</string>
+    <string name="about_version_history">Histórico de Versões</string>
+    <string name="about_changelog">v1.0 (1) — Versão inicial: Corte Direto imediato, Corte por Percentual customizável (20%%–95%%) e controle de Bypass Charging (Pause USB PD) via Shizuku para aparelhos Samsung compatíveis.</string>
+    <string name="about_made_with">Feito com ❤️ para a comunidade por</string>
+    <string name="about_developer">AMSI72</string>
+    <string name="about_copyright">© 2026 Amsi72.</string>
+    <string name="about_rights">Todos os direitos reservados.</string>
+</resources>

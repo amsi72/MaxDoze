@@ -1,0 +1,3 @@
+-keep class com.maxdoze.app.shizuku.BypassShellService { *; }
+-keep class com.maxdoze.app.IBypassShellService** { *; }
+-keep class rikka.shizuku.** { *; }
