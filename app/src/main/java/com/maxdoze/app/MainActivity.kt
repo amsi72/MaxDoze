@@ -14,10 +14,12 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +34,11 @@ import com.maxdoze.app.shizuku.SystemAccessManager
 import com.maxdoze.app.ui.AboutScreen
 import com.maxdoze.app.ui.MainScreen
 import com.maxdoze.app.ui.SupportScreen
+import com.maxdoze.app.ui.UpdateAvailableDialog
+import com.maxdoze.app.ui.theme.AppThemeMode
 import com.maxdoze.app.ui.theme.MaxDozeTheme
+import com.maxdoze.app.update.ReleaseInfo
+import com.maxdoze.app.update.UpdateChecker
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -64,15 +70,37 @@ class MainActivity : ComponentActivity() {
         promptUnrestrictedBatteryOnFirstLaunch()
 
         setContent {
-            MaxDozeTheme {
-                val uiState by MaxDozeStore.state.collectAsState()
-                val accessState by SystemAccessManager.state.collectAsState()
-                var currentScreen by remember { mutableStateOf(ActiveScreen.MAIN) }
+            val uiState by MaxDozeStore.state.collectAsState()
+            val accessState by SystemAccessManager.state.collectAsState()
+            var currentScreen by remember { mutableStateOf(ActiveScreen.MAIN) }
+            val updateChecker = remember { UpdateChecker(this) }
+            var startupRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
 
+            LaunchedEffect(uiState.themeMode) {
+                val isLight = uiState.themeMode == AppThemeMode.LIGHT
+                val style = if (isLight) {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+
+            LaunchedEffect(Unit) {
+                if (uiState.autoUpdateEnabled) {
+                    startupRelease = updateChecker.checkLatestRelease()
+                }
+            }
+
+            MaxDozeTheme(themeMode = uiState.themeMode) {
                 when (currentScreen) {
                     ActiveScreen.ABOUT -> {
                         BackHandler { currentScreen = ActiveScreen.MAIN }
-                        AboutScreen(onClose = { currentScreen = ActiveScreen.MAIN })
+                        AboutScreen(
+                            autoUpdateEnabled = uiState.autoUpdateEnabled,
+                            onToggleAutoUpdate = { MaxDozeStore.setAutoUpdateEnabled(this, it) },
+                            onClose = { currentScreen = ActiveScreen.MAIN }
+                        )
                     }
                     ActiveScreen.SUPPORT -> {
                         BackHandler { currentScreen = ActiveScreen.MAIN }
@@ -82,6 +110,7 @@ class MainActivity : ComponentActivity() {
                         MainScreen(
                             uiState = uiState,
                             accessState = accessState,
+                            onSelectTheme = { mode -> MaxDozeStore.setThemeMode(this, mode) },
                             onSelectAccessMode = { mode ->
                                 SystemAccessManager.setPreferredMode(this, mode)
                                 lifecycleScope.launch { SystemAccessManager.refreshAll(this@MainActivity) }
@@ -158,6 +187,15 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+
+                val release = startupRelease
+                if (release != null) {
+                    UpdateAvailableDialog(
+                        release = release,
+                        updateChecker = updateChecker,
+                        onDismiss = { startupRelease = null }
+                    )
+                }
             }
         }
     }
@@ -168,7 +206,6 @@ class MainActivity : ComponentActivity() {
         MaxDozeStore.refreshBattery(this)
         MaxDozeStore.refreshNextSystemAlarm(this)
 
-        // Foreground-only lightweight telemetry loop (zero background battery usage)
         telemetryJob?.cancel()
         telemetryJob = lifecycleScope.launch {
             val access = SystemAccessManager.refreshAll(this@MainActivity)

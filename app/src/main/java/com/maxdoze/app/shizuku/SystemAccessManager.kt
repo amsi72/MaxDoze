@@ -189,40 +189,61 @@ object SystemAccessManager {
 
     suspend fun readChargerDumpsys(context: Context): ChargerDumpsysInfo? {
         val raw = exec(context, "dumpsys battery") ?: return null
-        var maxVoltUv: Long? = null
-        var maxCurrUa: Long? = null
-        var chargeType: String? = null
+        var maxVoltV: Float? = null
+        var maxCurrA: Float? = null
+        var sourceHint: String? = null
 
         raw.lineSequence().forEach { line ->
             val trimmed = line.trim()
+            val lower = trimmed.lowercase()
             when {
-                trimmed.startsWith("Max charging voltage:") -> {
-                    maxVoltUv = trimmed.substringAfter(":").trim().toLongOrNull()
+                lower.startsWith("max charging voltage:") || lower.startsWith("mchargingvoltage:") -> {
+                    val v = trimmed.substringAfter(":").trim().toLongOrNull()
+                    if (v != null && v > 0) {
+                        maxVoltV = when {
+                            v >= 1_000_000 -> v / 1_000_000f
+                            v >= 1_000 -> v / 1_000f
+                            else -> v.toFloat()
+                        }
+                    }
                 }
-                trimmed.startsWith("Max charging current:") -> {
-                    maxCurrUa = trimmed.substringAfter(":").trim().toLongOrNull()
+                lower.startsWith("max charging current:") || lower.startsWith("mchargingcurrent:") -> {
+                    val c = trimmed.substringAfter(":").trim().toLongOrNull()
+                    if (c != null && c > 0) {
+                        maxCurrA = when {
+                            c >= 100_000 -> c / 1_000_000f
+                            c >= 100 -> c / 1_000f
+                            else -> c.toFloat()
+                        }
+                    }
                 }
-                trimmed.startsWith("mChargingType:") || trimmed.startsWith("Charge type:") -> {
-                    chargeType = trimmed.substringAfter(":").trim()
+                lower.contains("pdic") || lower.contains("usb_pd") || lower.contains("direct") || lower.contains("pps") -> {
+                    if (sourceHint == null) sourceHint = "USB PD / PPS"
+                }
+                lower.startsWith("mchargingtype:") || lower.startsWith("charge type:") -> {
+                    val valStr = trimmed.substringAfter(":").trim()
+                    if (valStr.contains("Fast", ignoreCase = true) || valStr == "2" || valStr == "4") {
+                        if (sourceHint == null) sourceHint = "Carregamento Rápido"
+                    }
                 }
             }
         }
 
-        val voltV = maxVoltUv?.takeIf { it > 0 }?.let { it / 1_000_000f }
-        val currA = maxCurrUa?.takeIf { it > 0 }?.let { it / 1_000_000f }
-        val watts = if (voltV != null && currA != null) (voltV * currA).toInt() else null
+        val watts = if (maxVoltV != null && maxCurrA != null) {
+            kotlin.math.round(maxVoltV!! * maxCurrA!!).toInt().takeIf { it > 0 }
+        } else null
 
         val sourceLabel = when {
             watts != null && watts >= 25 -> "USB PD / PPS"
-            chargeType?.contains("Fast", ignoreCase = true) == true -> "Carregamento Rápido"
+            sourceHint != null -> sourceHint
             watts != null && watts >= 15 -> "USB PD / Rápido"
             else -> null
         }
 
         return ChargerDumpsysInfo(
             maxPowerWatts = watts,
-            maxVoltageV = voltV,
-            maxCurrentA = currA,
+            maxVoltageV = maxVoltV,
+            maxCurrentA = maxCurrA,
             sourceLabel = sourceLabel
         )
     }

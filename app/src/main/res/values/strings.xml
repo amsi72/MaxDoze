@@ -7,10 +7,17 @@
     <string name="access_adb_ok">ADB OK</string>
     <string name="access_root_ok">Root OK</string>
     <string name="access_pending">Configurar acesso</string>
+    <string name="menu_colors">Cores</string>
     <string name="menu_access">Acesso ao sistema</string>
     <string name="menu_battery_unrestricted">Bateria sem restrições</string>
     <string name="menu_support">Apoiar o projeto</string>
     <string name="menu_about">Sobre</string>
+
+    <string name="theme_dialog_title">Cores e Tema</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_amoled">AMOLED (Preto puro)</string>
+    <string name="theme_liquid_glass">Liquid Glass</string>
 
     <!-- Access dialog -->
     <string name="access_dialog_title">Acesso ao sistema</string>
@@ -103,8 +110,18 @@
     <string name="about_github">GitHub</string>
     <string name="about_feedback">Enviar sugestão ou erro</string>
     <string name="about_privacy">Política de privacidade</string>
+    <string name="about_auto_update">Verificação automática</string>
+    <string name="about_check_update">Verificar atualização</string>
     <string name="about_version_history">Histórico de Versões</string>
-    <string name="about_changelog">v1.1 (2) — Knob horizontal com vibração, telemetria completa de carga/carregador, Corte por Temperatura, Agendamento Noturno com Alarme do S25, múltiplos modos de acesso (Shizuku/ADB/Root), boot automático, bateria sem restrições, menu padrão, outros apps e tela Apoiar.\nv1.0 (1) — Versão inicial: Corte Direto imediato, Corte por Percentual e Bypass Charging via Shizuku.</string>
+    <string name="about_changelog">v1.2 (3) — Correção da leitura de corrente (µA → mA) e potência (W), 4 temas padrão AMSI72 (Escuro, Claro, AMOLED, Liquid Glass) e atualização interna direta no app.\nv1.1 (2) — Knob horizontal com vibração, telemetria completa, Corte por Temperatura, Agendamento Noturno com Alarme do S25, ADB/Root, boot automático, menu padrão, outros apps e tela Apoiar.\nv1.0 (1) — Versão inicial: Corte Direto, Corte por Percentual e Bypass Charging via Shizuku.</string>
+    <string name="update_checking">Verificando atualizações…</string>
+    <string name="update_up_to_date">Você já está na versão mais recente.</string>
+    <string name="update_available_title">Nova versão disponível (v%1$s)</string>
+    <string name="update_download_install">Baixar e instalar</string>
+    <string name="update_open_release">Abrir no GitHub</string>
+    <string name="update_downloading">Baixando atualização…</string>
+    <string name="update_install_started">Instalação iniciada…</string>
+    <string name="update_install_permission">Permita instalar apps desta fonte para atualizar o MaxDoze internamente.</string>
     <string name="about_other_apps_title">Conheça meus outros apps</string>
     <string name="about_other_apps_download">Baixar</string>
     <string name="about_made_with">Feito com ❤️ para a comunidade por</string>

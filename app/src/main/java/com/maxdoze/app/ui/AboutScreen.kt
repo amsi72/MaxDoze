@@ -2,6 +2,8 @@ package com.maxdoze.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -37,6 +40,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.WifiPassword
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -45,11 +49,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,11 +72,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maxdoze.app.BuildConfig
 import com.maxdoze.app.R
-import com.maxdoze.app.ui.theme.MaxDozeAccent
-import com.maxdoze.app.ui.theme.MaxDozeBg
 import com.maxdoze.app.ui.theme.MaxDozeError
-import com.maxdoze.app.ui.theme.MaxDozeSurface
-import com.maxdoze.app.ui.theme.MaxDozeSurfaceBorder
+import com.maxdoze.app.update.ReleaseInfo
+import com.maxdoze.app.update.UpdateChecker
+import kotlinx.coroutines.launch
 
 private const val GITHUB_URL = "https://github.com/amsi72/MaxDoze"
 private const val PRIVACY_URL = "https://github.com/amsi72/MaxDoze/blob/main/PRIVACY.md"
@@ -127,13 +134,20 @@ private val OTHER_APPS = listOf(
 
 @Composable
 fun AboutScreen(
+    autoUpdateEnabled: Boolean,
+    onToggleAutoUpdate: (Boolean) -> Unit,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val updateChecker = remember { UpdateChecker(context) }
+
     var historyExpanded by remember { mutableStateOf(false) }
+    var isChecking by remember { mutableStateOf(false) }
+    var availableRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
 
     Scaffold(
-        containerColor = MaxDozeBg,
+        containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             Row(
@@ -227,6 +241,57 @@ fun AboutScreen(
                 }
             )
 
+            // Verificacao automatica
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.about_auto_update),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = autoUpdateEnabled,
+                    onCheckedChange = onToggleAutoUpdate,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                    )
+                )
+            }
+
+            AboutActionRow(
+                icon = Icons.Outlined.SystemUpdate,
+                title = if (isChecking) {
+                    stringResource(R.string.update_checking)
+                } else {
+                    stringResource(R.string.about_check_update)
+                },
+                onClick = {
+                    if (isChecking) return@AboutActionRow
+                    isChecking = true
+                    scope.launch {
+                        val release = updateChecker.checkLatestRelease()
+                        isChecking = false
+                        if (release != null) {
+                            availableRelease = release
+                        } else {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.update_up_to_date),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            )
+
             HorizontalDivider(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -274,12 +339,11 @@ fun AboutScreen(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
             )
 
-            // Conheça meus outros apps
             Text(
                 text = stringResource(R.string.about_other_apps_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaxDozeAccent,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp, bottom = 12.dp)
@@ -303,7 +367,6 @@ fun AboutScreen(
 
             Spacer(modifier = Modifier.height(34.dp))
 
-            // Official centered AMSI72 footer
             Image(
                 painter = painterResource(R.drawable.amsi72),
                 contentDescription = stringResource(R.string.about_developer),
@@ -348,6 +411,107 @@ fun AboutScreen(
             Spacer(modifier = Modifier.height(28.dp))
         }
     }
+
+    val release = availableRelease
+    if (release != null) {
+        UpdateAvailableDialog(
+            release = release,
+            updateChecker = updateChecker,
+            onDismiss = { availableRelease = null }
+        )
+    }
+}
+
+@Composable
+fun UpdateAvailableDialog(
+    release: ReleaseInfo,
+    updateChecker: UpdateChecker,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        title = {
+            Text(
+                text = stringResource(R.string.update_available_title, release.versionName),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(
+                text = release.changelog.ifBlank { stringResource(R.string.update_download_install) },
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            Button(
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                onClick = {
+                    val apkUrl = release.downloadUrl
+                    onDismiss()
+                    if (apkUrl.isNullOrBlank()) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.releasePageUrl)))
+                        }
+                        return@Button
+                    }
+                    if (!context.packageManager.canRequestPackageInstalls()) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.update_install_permission),
+                            Toast.LENGTH_LONG
+                        ).show()
+                        val permIntent = Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                        runCatching { context.startActivity(permIntent) }
+                        return@Button
+                    }
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.update_downloading),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    scope.launch {
+                        val ok = updateChecker.downloadAndInstallApk(apkUrl)
+                        if (ok) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.update_install_started),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.releasePageUrl)))
+                            }
+                        }
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.update_download_install), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                val url = release.releasePageUrl
+                onDismiss()
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            }) {
+                Text(stringResource(R.string.update_open_release), color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    )
 }
 
 @Composable
@@ -357,8 +521,8 @@ private fun OtherAppCard(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = MaxDozeSurface,
-        border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -381,7 +545,7 @@ private fun OtherAppCard(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFF141619)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -409,12 +573,12 @@ private fun OtherAppCard(
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = MaxDozeAccent.copy(alpha = 0.14f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = app.version,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaxDozeAccent,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

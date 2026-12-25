@@ -28,10 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -58,11 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.maxdoze.app.R
-import com.maxdoze.app.ui.theme.MaxDozeAccent
-import com.maxdoze.app.ui.theme.MaxDozeBg
 import com.maxdoze.app.ui.theme.MaxDozeError
-import com.maxdoze.app.ui.theme.MaxDozeSurface
-import com.maxdoze.app.ui.theme.MaxDozeSurfaceBorder
 import kotlinx.coroutines.delay
 
 private const val PIX_KEY = "a21d6cf3-78a3-4f8c-9244-1500319cc4fa"
@@ -88,7 +84,7 @@ fun SupportScreen(onClose: () -> Unit) {
     }
 
     Scaffold(
-        containerColor = MaxDozeBg,
+        containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             Row(
@@ -127,8 +123,8 @@ fun SupportScreen(onClose: () -> Unit) {
             // Card 1: Presentation
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaxDozeSurface,
-                border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -142,13 +138,13 @@ fun SupportScreen(onClose: () -> Unit) {
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(MaxDozeAccent.copy(alpha = 0.16f)),
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Favorite,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -171,8 +167,8 @@ fun SupportScreen(onClose: () -> Unit) {
             // Card 2: Pix
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaxDozeSurface,
-                border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -209,8 +205,8 @@ fun SupportScreen(onClose: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF131518))
-                            .border(1.dp, MaxDozeSurfaceBorder, RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
                             .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -238,8 +234,8 @@ fun SupportScreen(onClose: () -> Unit) {
                             .fillMaxWidth()
                             .height(48.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (copiedFeedback) MaxDozeAccent else Color(0xFF00B8D4),
-                            contentColor = Color(0xFF062016)
+                            containerColor = if (copiedFeedback) MaterialTheme.colorScheme.primary else Color(0xFF00B8D4),
+                            contentColor = if (copiedFeedback) MaterialTheme.colorScheme.onPrimary else Color(0xFF062016)
                         )
                     ) {
                         Icon(
@@ -261,8 +257,8 @@ fun SupportScreen(onClose: () -> Unit) {
             // Card 3: Mercado Pago
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaxDozeSurface,
-                border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -311,7 +307,7 @@ fun SupportScreen(onClose: () -> Unit) {
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.OpenInNew,
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )

@@ -42,6 +42,9 @@ data class MaxDozeUiState(
     val scheduleFixedEndMinutes: Int = 6 * 60 + 30, // 06:30
     val schedulePreWakeMinutes: Int = 15, // 15 min before alarm
     val nextSystemAlarmMillis: Long? = null,
+    // Appearance & updates
+    val themeMode: com.maxdoze.app.ui.theme.AppThemeMode = com.maxdoze.app.ui.theme.AppThemeMode.DARK,
+    val autoUpdateEnabled: Boolean = true,
     // Runtime state
     val bypassApplied: Boolean = false,
     val activeReason: String = "",
@@ -66,6 +69,8 @@ object MaxDozeStore {
     private const val KEY_SCHED_END = "sched_end_min"
     private const val KEY_SCHED_PREWAKE = "sched_prewake_min"
     private const val KEY_BATTERY_OPT_ASKED = "battery_opt_asked"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_AUTO_UPDATE = "auto_update_enabled"
 
     private val _state = MutableStateFlow(MaxDozeUiState())
     val state: StateFlow<MaxDozeUiState> = _state.asStateFlow()
@@ -89,12 +94,24 @@ object MaxDozeStore {
                     scheduleTargetPercent = prefs.getInt(KEY_SCHED_TARGET, 80).coerceIn(20, 95),
                     scheduleUseSystemAlarm = prefs.getBoolean(KEY_SCHED_USE_ALARM, true),
                     scheduleFixedEndMinutes = prefs.getInt(KEY_SCHED_END, 6 * 60 + 30).coerceIn(0, 1439),
-                    schedulePreWakeMinutes = prefs.getInt(KEY_SCHED_PREWAKE, 15).coerceIn(5, 60)
+                    schedulePreWakeMinutes = prefs.getInt(KEY_SCHED_PREWAKE, 15).coerceIn(5, 60),
+                    themeMode = com.maxdoze.app.ui.theme.AppThemeMode.fromId(prefs.getString(KEY_THEME_MODE, null)),
+                    autoUpdateEnabled = prefs.getBoolean(KEY_AUTO_UPDATE, true)
                 )
             }
         }
         refreshBattery(context)
         refreshNextSystemAlarm(context)
+    }
+
+    fun setThemeMode(context: Context, mode: com.maxdoze.app.ui.theme.AppThemeMode) {
+        prefs(context).edit().putString(KEY_THEME_MODE, mode.id).apply()
+        _state.update { it.copy(themeMode = mode) }
+    }
+
+    fun setAutoUpdateEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_AUTO_UPDATE, enabled).apply()
+        _state.update { it.copy(autoUpdateEnabled = enabled) }
     }
 
     fun wasBatteryOptPromptShown(context: Context): Boolean =
@@ -198,12 +215,12 @@ object MaxDozeStore {
         val health = intent.getIntExtra(BatteryManager.EXTRA_HEALTH, BatteryManager.BATTERY_HEALTH_GOOD)
 
         val bm = context.applicationContext.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        val rawCurrent = runCatching {
+        val rawCurrentUa = runCatching {
             bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: 0
         }.getOrDefault(0)
-        // Some Samsung kernels report mA directly, others report uA
-        val currentMa = if (kotlin.math.abs(rawCurrent) > 20_000) rawCurrent / 1000 else rawCurrent
-        val powerW = if (voltageV > 0f) (voltageV * currentMa) / 1000f else 0f
+        // Android BatteryManager.BATTERY_PROPERTY_CURRENT_NOW reports microamperes (uA)
+        val currentMa = kotlin.math.round(rawCurrentUa / 1000f).toInt()
+        val powerW = if (voltageV > 0f) voltageV * (rawCurrentUa / 1_000_000f) else 0f
 
         _state.update { prev ->
             prev.copy(

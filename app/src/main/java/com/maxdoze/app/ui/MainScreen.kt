@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatterySaver
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Alarm
@@ -69,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -83,11 +85,8 @@ import com.maxdoze.app.shizuku.AccessMode
 import com.maxdoze.app.shizuku.AccessState
 import com.maxdoze.app.shizuku.ActiveBackend
 import com.maxdoze.app.ui.components.HorizontalRotaryKnob
-import com.maxdoze.app.ui.theme.MaxDozeAccent
-import com.maxdoze.app.ui.theme.MaxDozeBg
+import com.maxdoze.app.ui.theme.AppThemeMode
 import com.maxdoze.app.ui.theme.MaxDozeError
-import com.maxdoze.app.ui.theme.MaxDozeSurface
-import com.maxdoze.app.ui.theme.MaxDozeSurfaceBorder
 import com.maxdoze.app.ui.theme.MaxDozeWarning
 import java.util.Calendar
 import kotlin.math.abs
@@ -96,6 +95,7 @@ import kotlin.math.abs
 fun MainScreen(
     uiState: MaxDozeUiState,
     accessState: AccessState,
+    onSelectTheme: (AppThemeMode) -> Unit,
     onSelectAccessMode: (AccessMode) -> Unit,
     onRequestShizuku: () -> Unit,
     onTestWirelessAdb: (Int) -> Unit,
@@ -116,9 +116,10 @@ fun MainScreen(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var showAccessDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = MaxDozeBg,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
                 modifier = Modifier
@@ -153,15 +154,30 @@ fun MainScreen(
                         DropdownMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
-                            containerColor = Color(0xFF1E2228),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             DropdownMenuItem(
                                 leadingIcon = {
                                     Icon(
+                                        imageVector = Icons.Outlined.Palette,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                text = { Text(stringResource(R.string.menu_colors)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    showThemeDialog = true
+                                }
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
                                         imageVector = Icons.Outlined.Terminal,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onBackground
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 },
                                 text = { Text(stringResource(R.string.menu_access)) },
@@ -170,13 +186,13 @@ fun MainScreen(
                                     showAccessDialog = true
                                 }
                             )
-                            HorizontalDivider(color = MaxDozeSurfaceBorder.copy(alpha = 0.7f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                             DropdownMenuItem(
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Outlined.BatterySaver,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onBackground
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 },
                                 text = { Text(stringResource(R.string.menu_battery_unrestricted)) },
@@ -185,13 +201,13 @@ fun MainScreen(
                                     onRequestUnrestrictedBattery()
                                 }
                             )
-                            HorizontalDivider(color = MaxDozeSurfaceBorder.copy(alpha = 0.7f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                             DropdownMenuItem(
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Outlined.FavoriteBorder,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onBackground
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 },
                                 text = { Text(stringResource(R.string.menu_support)) },
@@ -200,13 +216,13 @@ fun MainScreen(
                                     onOpenSupport()
                                 }
                             )
-                            HorizontalDivider(color = MaxDozeSurfaceBorder.copy(alpha = 0.7f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                             DropdownMenuItem(
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Outlined.Info,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onBackground
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 },
                                 text = { Text(stringResource(R.string.menu_about)) },
@@ -293,6 +309,74 @@ fun MainScreen(
             onTestWirelessAdb = onTestWirelessAdb
         )
     }
+
+    if (showThemeDialog) {
+        ThemePickerDialog(
+            currentTheme = uiState.themeMode,
+            onSelectTheme = { mode ->
+                onSelectTheme(mode)
+                showThemeDialog = false
+            },
+            onDismiss = { showThemeDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun ThemePickerDialog(
+    currentTheme: AppThemeMode,
+    onSelectTheme: (AppThemeMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val options = listOf(
+        AppThemeMode.DARK to stringResource(R.string.theme_dark),
+        AppThemeMode.LIGHT to stringResource(R.string.theme_light),
+        AppThemeMode.AMOLED to stringResource(R.string.theme_amoled),
+        AppThemeMode.LIQUID_GLASS to stringResource(R.string.theme_liquid_glass)
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(
+                text = stringResource(R.string.theme_dialog_title),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                options.forEach { (mode, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onSelectTheme(mode) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = currentTheme == mode,
+                            onClick = { onSelectTheme(mode) },
+                            colors = RadioButtonDefaults.colors(selectedColor = accent)
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.access_close), color = accent)
+            }
+        }
+    )
 }
 
 @Composable
@@ -300,10 +384,11 @@ private fun AccessStatusPill(
     accessState: AccessState,
     onClick: () -> Unit
 ) {
+    val accent = MaterialTheme.colorScheme.primary
     val (label, color) = when (accessState.activeBackend) {
-        ActiveBackend.SHIZUKU -> stringResource(R.string.access_shizuku_ok) to MaxDozeAccent
-        ActiveBackend.WIRELESS_ADB -> stringResource(R.string.access_adb_ok) to MaxDozeAccent
-        ActiveBackend.ROOT -> stringResource(R.string.access_root_ok) to MaxDozeAccent
+        ActiveBackend.SHIZUKU -> stringResource(R.string.access_shizuku_ok) to accent
+        ActiveBackend.WIRELESS_ADB -> stringResource(R.string.access_adb_ok) to accent
+        ActiveBackend.ROOT -> stringResource(R.string.access_root_ok) to accent
         ActiveBackend.NONE -> stringResource(R.string.access_pending) to MaxDozeWarning
     }
 
@@ -340,11 +425,12 @@ private fun AccessStatusPill(
 private fun BatteryHeroCard(uiState: MaxDozeUiState) {
     val battery = uiState.battery
     val bypassActive = uiState.bypassApplied
+    val accent = MaterialTheme.colorScheme.primary
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaxDozeSurface,
-        border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -360,10 +446,10 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                 )
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (bypassActive) MaxDozeAccent.copy(alpha = 0.16f) else Color.Transparent,
+                    color = if (bypassActive) accent.copy(alpha = 0.16f) else Color.Transparent,
                     border = BorderStroke(
                         1.dp,
-                        if (bypassActive) MaxDozeAccent else MaxDozeSurfaceBorder
+                        if (bypassActive) accent else MaterialTheme.colorScheme.outline
                     )
                 ) {
                     Text(
@@ -374,7 +460,7 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (bypassActive) MaxDozeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (bypassActive) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
@@ -386,7 +472,6 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Charge %
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -395,7 +480,7 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                         Icon(
                             imageVector = if (battery.isPlugged) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd,
                             contentDescription = null,
-                            tint = if (battery.isPlugged) MaxDozeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (battery.isPlugged) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(34.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -403,7 +488,7 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                             text = "${battery.level}%",
                             fontSize = 36.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Text(
@@ -417,10 +502,9 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                     modifier = Modifier
                         .width(1.dp)
                         .height(48.dp)
-                        .background(MaxDozeSurfaceBorder)
+                        .background(MaterialTheme.colorScheme.outline)
                 )
 
-                // Temperature °C
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -429,7 +513,7 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                         Icon(
                             imageVector = Icons.Rounded.DeviceThermostat,
                             contentDescription = null,
-                            tint = if (battery.temperatureC >= 40f) MaxDozeWarning else MaxDozeAccent,
+                            tint = if (battery.temperatureC >= 40f) MaxDozeWarning else accent,
                             modifier = Modifier.size(32.dp)
                         )
                         Spacer(modifier = Modifier.width(2.dp))
@@ -437,7 +521,7 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
                             text = String.format("%.1f °C", battery.temperatureC),
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Text(
@@ -453,6 +537,7 @@ private fun BatteryHeroCard(uiState: MaxDozeUiState) {
 
 @Composable
 private fun EnergyTelemetryCard(battery: BatterySnapshot) {
+    val accent = MaterialTheme.colorScheme.primary
     val sourceText = when {
         !battery.isPlugged -> stringResource(R.string.source_battery)
         !battery.chargerInfo?.sourceLabel.isNullOrBlank() -> battery.chargerInfo?.sourceLabel ?: ""
@@ -466,14 +551,14 @@ private fun EnergyTelemetryCard(battery: BatterySnapshot) {
         if (info.maxPowerWatts != null && info.maxVoltageV != null && info.maxCurrentA != null) {
             String.format("%dW (%.0fV • %.2fA)", info.maxPowerWatts, info.maxVoltageV, info.maxCurrentA)
         } else null
-    } ?: if (battery.isPlugged) "—" else "—"
+    } ?: "—"
 
     val (healthText, healthColor) = when (battery.healthCode) {
-        BatteryManager.BATTERY_HEALTH_GOOD -> stringResource(R.string.health_good) to MaxDozeAccent
+        BatteryManager.BATTERY_HEALTH_GOOD -> stringResource(R.string.health_good) to accent
         BatteryManager.BATTERY_HEALTH_OVERHEAT -> stringResource(R.string.health_overheat) to MaxDozeError
-        BatteryManager.BATTERY_HEALTH_COLD -> stringResource(R.string.health_cold) to Color(0xFF4FC3F7)
+        BatteryManager.BATTERY_HEALTH_COLD -> stringResource(R.string.health_cold) to Color(0xFF0284C7)
         BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> stringResource(R.string.health_over_voltage) to MaxDozeError
-        else -> stringResource(R.string.health_unknown) to MaterialTheme.colorScheme.onBackground
+        else -> stringResource(R.string.health_unknown) to MaterialTheme.colorScheme.onSurface
     }
 
     val powerText = if (abs(battery.powerW) < 0.05f) "0,0 W" else String.format("%.1f W", battery.powerW)
@@ -482,8 +567,8 @@ private fun EnergyTelemetryCard(battery: BatterySnapshot) {
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaxDozeSurface,
-        border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -497,14 +582,14 @@ private fun EnergyTelemetryCard(battery: BatterySnapshot) {
                 Icon(
                     imageVector = Icons.Rounded.Power,
                     contentDescription = null,
-                    tint = MaxDozeAccent,
+                    tint = accent,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
                     text = stringResource(R.string.telemetry_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -529,7 +614,7 @@ private fun EnergyTelemetryCard(battery: BatterySnapshot) {
                 TelemetryCell(
                     label = stringResource(R.string.telemetry_source),
                     value = sourceText,
-                    valueColor = if (battery.isPlugged) MaxDozeAccent else MaterialTheme.colorScheme.onBackground,
+                    valueColor = if (battery.isPlugged) accent else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -555,7 +640,7 @@ private fun TelemetryCell(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    valueColor: Color = MaterialTheme.colorScheme.onBackground
+    valueColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -578,13 +663,14 @@ private fun DirectBypassCard(
     onToggleDirectBypass: () -> Unit
 ) {
     val active = uiState.directBypassActive
+    val accent = MaterialTheme.colorScheme.primary
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaxDozeSurface,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (active) MaxDozeAccent.copy(alpha = 0.65f) else MaxDozeSurfaceBorder
+            color = if (active) accent.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -596,14 +682,14 @@ private fun DirectBypassCard(
                 Icon(
                     imageVector = Icons.Rounded.Bolt,
                     contentDescription = null,
-                    tint = MaxDozeAccent,
+                    tint = accent,
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
                     text = stringResource(R.string.direct_cut_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -622,8 +708,8 @@ private fun DirectBypassCard(
                     onClick = onToggleDirectBypass,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaxDozeAccent,
-                        contentColor = Color(0xFF062016)
+                        containerColor = accent,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -644,9 +730,9 @@ private fun DirectBypassCard(
                 OutlinedButton(
                     onClick = onToggleDirectBypass,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, MaxDozeAccent.copy(alpha = 0.6f)),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onBackground
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -655,7 +741,7 @@ private fun DirectBypassCard(
                     Icon(
                         imageVector = Icons.Rounded.Bolt,
                         contentDescription = null,
-                        tint = MaxDozeAccent,
+                        tint = accent,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -676,13 +762,14 @@ private fun ThresholdBypassCard(
     onTargetPercentChange: (Int) -> Unit
 ) {
     val presets = listOf(50, 60, 80)
+    val accent = MaterialTheme.colorScheme.primary
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaxDozeSurface,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (uiState.thresholdEnabled) MaxDozeAccent.copy(alpha = 0.5f) else MaxDozeSurfaceBorder
+            color = if (uiState.thresholdEnabled) accent.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -700,7 +787,7 @@ private fun ThresholdBypassCard(
                     Icon(
                         imageVector = Icons.Rounded.TrackChanges,
                         contentDescription = null,
-                        tint = if (uiState.thresholdEnabled) MaxDozeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (uiState.thresholdEnabled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
                     Column {
@@ -708,7 +795,7 @@ private fun ThresholdBypassCard(
                             text = stringResource(R.string.threshold_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.threshold_subtitle),
@@ -736,7 +823,7 @@ private fun ThresholdBypassCard(
                     onClick = { onTargetPercentChange(uiState.targetPercent - 1) },
                     enabled = uiState.targetPercent > 20
                 ) {
-                    Icon(Icons.Rounded.Remove, contentDescription = "-1%", tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(Icons.Rounded.Remove, contentDescription = "-1%", tint = MaterialTheme.colorScheme.onSurface)
                 }
 
                 Column(
@@ -747,7 +834,7 @@ private fun ThresholdBypassCard(
                         text = "${uiState.targetPercent}%",
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaxDozeAccent
+                        color = accent
                     )
                     Text(
                         text = stringResource(R.string.threshold_target_label),
@@ -760,7 +847,7 @@ private fun ThresholdBypassCard(
                     onClick = { onTargetPercentChange(uiState.targetPercent + 1) },
                     enabled = uiState.targetPercent < 95
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "+1%", tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(Icons.Rounded.Add, contentDescription = "+1%", tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
@@ -797,12 +884,14 @@ private fun TemperatureBypassCard(
     onToggleTempCut: (Boolean) -> Unit,
     onTargetTempChange: (Int) -> Unit
 ) {
+    val accent = MaterialTheme.colorScheme.primary
+
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaxDozeSurface,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (uiState.tempCutEnabled) MaxDozeAccent.copy(alpha = 0.5f) else MaxDozeSurfaceBorder
+            color = if (uiState.tempCutEnabled) accent.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -820,7 +909,7 @@ private fun TemperatureBypassCard(
                     Icon(
                         imageVector = Icons.Rounded.DeviceThermostat,
                         contentDescription = null,
-                        tint = if (uiState.tempCutEnabled) MaxDozeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (uiState.tempCutEnabled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
                     Column {
@@ -828,7 +917,7 @@ private fun TemperatureBypassCard(
                             text = stringResource(R.string.temp_cut_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.temp_cut_subtitle),
@@ -856,7 +945,7 @@ private fun TemperatureBypassCard(
                     onClick = { onTargetTempChange(uiState.targetTempC - 1) },
                     enabled = uiState.targetTempC > 30
                 ) {
-                    Icon(Icons.Rounded.Remove, contentDescription = "-1°C", tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(Icons.Rounded.Remove, contentDescription = "-1°C", tint = MaterialTheme.colorScheme.onSurface)
                 }
 
                 Column(
@@ -867,7 +956,7 @@ private fun TemperatureBypassCard(
                         text = "${uiState.targetTempC} °C",
                         fontSize = 34.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaxDozeAccent
+                        color = accent
                     )
                     Text(
                         text = stringResource(R.string.threshold_target_label),
@@ -880,7 +969,7 @@ private fun TemperatureBypassCard(
                     onClick = { onTargetTempChange(uiState.targetTempC + 1) },
                     enabled = uiState.targetTempC < 50
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "+1°C", tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(Icons.Rounded.Add, contentDescription = "+1°C", tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
@@ -907,6 +996,7 @@ private fun NightScheduleCard(
     onPreWakeChange: (Int) -> Unit
 ) {
     val context = LocalContext.current
+    val accent = MaterialTheme.colorScheme.primary
     val preWakePresets = listOf(5, 10, 15, 30)
 
     fun openTimePicker(currentMinutes: Int, onPicked: (Int) -> Unit) {
@@ -928,10 +1018,10 @@ private fun NightScheduleCard(
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = MaxDozeSurface,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (uiState.scheduleEnabled) MaxDozeAccent.copy(alpha = 0.5f) else MaxDozeSurfaceBorder
+            color = if (uiState.scheduleEnabled) accent.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -952,7 +1042,7 @@ private fun NightScheduleCard(
                     Icon(
                         imageVector = Icons.Rounded.Bedtime,
                         contentDescription = null,
-                        tint = if (uiState.scheduleEnabled) MaxDozeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (uiState.scheduleEnabled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
                     Column {
@@ -960,7 +1050,7 @@ private fun NightScheduleCard(
                             text = stringResource(R.string.schedule_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = stringResource(R.string.schedule_subtitle),
@@ -977,11 +1067,10 @@ private fun NightScheduleCard(
                 )
             }
 
-            // Start time & Night % limit row
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFF141619),
-                border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -1002,8 +1091,8 @@ private fun NightScheduleCard(
                         )
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = MaxDozeSurface,
-                            border = BorderStroke(1.dp, MaxDozeSurfaceBorder),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .clickable { openTimePicker(uiState.scheduleStartMinutes, onStartChange) }
@@ -1012,7 +1101,7 @@ private fun NightScheduleCard(
                                 text = MaxDozeStore.formatMinutes(uiState.scheduleStartMinutes),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                             )
                         }
@@ -1037,7 +1126,7 @@ private fun NightScheduleCard(
                             text = "${uiState.scheduleTargetPercent}%",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaxDozeAccent
+                            color = accent
                         )
                         IconButton(
                             onClick = { onTargetPercentChange(uiState.scheduleTargetPercent + 5) },
@@ -1049,12 +1138,11 @@ private fun NightScheduleCard(
                 }
             }
 
-            // Segmented toggle: Alarme do S25 vs Horário fixo
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF141619))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -1093,14 +1181,14 @@ private fun NightScheduleCard(
                             Icon(
                                 imageVector = Icons.Rounded.Alarm,
                                 contentDescription = null,
-                                tint = if (nextAlarmLabel != null) MaxDozeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (nextAlarmLabel != null) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = nextAlarmLabel ?: stringResource(R.string.schedule_no_alarm),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -1116,8 +1204,8 @@ private fun NightScheduleCard(
                         )
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFF141619),
-                            border = BorderStroke(1.dp, MaxDozeSurfaceBorder)
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(
@@ -1130,7 +1218,7 @@ private fun NightScheduleCard(
                                     text = "${uiState.schedulePreWakeMinutes} min",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 IconButton(
                                     onClick = { onPreWakeChange(uiState.schedulePreWakeMinutes + 5) },
@@ -1168,8 +1256,8 @@ private fun NightScheduleCard(
                     )
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF141619),
-                        border = BorderStroke(1.dp, MaxDozeAccent.copy(alpha = 0.6f)),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .clickable { openTimePicker(uiState.scheduleFixedEndMinutes, onFixedEndChange) }
@@ -1178,7 +1266,7 @@ private fun NightScheduleCard(
                             text = MaxDozeStore.formatMinutes(uiState.scheduleFixedEndMinutes),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaxDozeAccent,
+                            color = accent,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
                         )
                     }
@@ -1188,8 +1276,8 @@ private fun NightScheduleCard(
             if (releaseMinute != null) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = MaxDozeAccent.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, MaxDozeAccent.copy(alpha = 0.30f)),
+                    color = accent.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.30f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -1200,7 +1288,7 @@ private fun NightScheduleCard(
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = MaxDozeAccent,
+                            tint = accent,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -1209,7 +1297,7 @@ private fun NightScheduleCard(
                                 MaxDozeStore.formatMinutes(releaseMinute)
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaxDozeAccent
+                            color = accent
                         )
                     }
                 }
@@ -1221,14 +1309,14 @@ private fun NightScheduleCard(
 @Composable
 private fun SegmentedOption(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) MaxDozeAccent else Color.Transparent,
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
@@ -1241,7 +1329,7 @@ private fun SegmentedOption(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) Color(0xFF062016) else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -1249,7 +1337,7 @@ private fun SegmentedOption(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = if (selected) Color(0xFF062016) else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -1263,8 +1351,11 @@ private fun QuickChip(
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) MaxDozeAccent else Color.Transparent,
-        border = BorderStroke(1.dp, if (selected) MaxDozeAccent else MaxDozeSurfaceBorder),
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+        ),
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
@@ -1273,7 +1364,7 @@ private fun QuickChip(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = if (selected) Color(0xFF062016) else MaterialTheme.colorScheme.onBackground,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
         )
     }
@@ -1288,14 +1379,16 @@ private fun SystemAccessDialog(
     onTestWirelessAdb: (Int) -> Unit
 ) {
     var portText by remember(accessState.adbPort) { mutableStateOf(accessState.adbPort.toString()) }
+    val accent = MaterialTheme.colorScheme.primary
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1D2025),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = stringResource(R.string.access_dialog_title),
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
@@ -1325,12 +1418,12 @@ private fun SystemAccessDialog(
                         RadioButton(
                             selected = accessState.preferredMode == mode,
                             onClick = { onSelectMode(mode) },
-                            colors = RadioButtonDefaults.colors(selectedColor = MaxDozeAccent)
+                            colors = RadioButtonDefaults.colors(selectedColor = accent)
                         )
                         Text(
                             text = label,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -1339,18 +1432,18 @@ private fun SystemAccessDialog(
                     OutlinedButton(
                         onClick = onRequestShizuku,
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, MaxDozeAccent.copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.6f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = stringResource(R.string.access_authorize_shizuku),
-                            color = MaxDozeAccent
+                            color = accent
                         )
                     }
                 }
 
                 if (accessState.preferredMode == AccessMode.AUTO || accessState.preferredMode == AccessMode.WIRELESS_ADB) {
-                    HorizontalDivider(color = MaxDozeSurfaceBorder)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     Text(
                         text = stringResource(R.string.access_adb_hint),
                         style = MaterialTheme.typography.labelSmall,
@@ -1374,8 +1467,8 @@ private fun SystemAccessDialog(
                                 onTestWirelessAdb(p)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaxDozeAccent,
-                                contentColor = Color(0xFF062016)
+                                containerColor = accent,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -1387,7 +1480,7 @@ private fun SystemAccessDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.access_close), color = MaxDozeAccent)
+                Text(stringResource(R.string.access_close), color = accent)
             }
         }
     )
@@ -1395,8 +1488,9 @@ private fun SystemAccessDialog(
 
 @Composable
 private fun maxDozeSwitchColors() = SwitchDefaults.colors(
-    checkedThumbColor = Color(0xFF062016),
-    checkedTrackColor = MaxDozeAccent,
+    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+    checkedTrackColor = MaterialTheme.colorScheme.primary,
     uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    uncheckedTrackColor = Color(0xFF2B2F34)
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+    uncheckedBorderColor = MaterialTheme.colorScheme.outline
 )

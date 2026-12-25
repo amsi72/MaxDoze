@@ -72,13 +72,22 @@ fun HorizontalRotaryKnob(
         }
     }
 
+    val isLight = com.maxdoze.app.ui.theme.LocalAppThemeMode.current == com.maxdoze.app.ui.theme.AppThemeMode.LIGHT
+    val accentColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val borderColor = androidx.compose.material3.MaterialTheme.colorScheme.outline
+    val bgTopBottom = if (isLight) Color(0xFFD6E0EC) else Color(0xFF0A0C0E)
+    val bgMidHigh = if (isLight) Color(0xFFF1F5FB) else Color(0xFF20242A)
+    val bgMidLow = if (isLight) Color(0xFFE4ECF6) else Color(0xFF14171B)
+    val tickBaseColor = if (isLight) Color(0xFF334155) else Color(0xFF9AA3AE)
+    val vignetteColor = if (isLight) Color(0xCCCDD9E8) else Color(0xE608090B)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFF141619))
-            .border(1.dp, Color(0xFF2C3137), RoundedCornerShape(12.dp))
+            .background(bgMidLow)
+            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
             .pointerInput(range) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragAccumulator = 0f },
@@ -107,19 +116,12 @@ fun HorizontalRotaryKnob(
             val centerX = w / 2f
             val spacing = 14.dp.toPx()
 
-            // Subtle cylindrical top/bottom metallic sheen
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF0A0C0E),
-                        Color(0xFF20242A),
-                        Color(0xFF14171B),
-                        Color(0xFF0A0C0E)
-                    )
+                    colors = listOf(bgTopBottom, bgMidHigh, bgMidLow, bgTopBottom)
                 )
             )
 
-            // Moving vertical knurled ticks driven by value + visual drag offset
             val offsetPx = ((value * spacing) + (visualPhase * 0.45f)) % spacing
             var x = offsetPx - spacing
             while (x < w + spacing) {
@@ -127,7 +129,7 @@ fun HorizontalRotaryKnob(
                 val alpha = (1f - distNorm * 0.85f).coerceIn(0.08f, 0.72f)
                 val tickHalf = h * (0.28f - distNorm * 0.08f)
                 drawLine(
-                    color = Color(0xFF9AA3AE).copy(alpha = alpha),
+                    color = tickBaseColor.copy(alpha = alpha),
                     start = Offset(x, h / 2f - tickHalf),
                     end = Offset(x, h / 2f + tickHalf),
                     strokeWidth = 2.dp.toPx(),
@@ -136,26 +138,24 @@ fun HorizontalRotaryKnob(
                 x += spacing
             }
 
-            // Left & right cylindrical shadow edges
             drawRect(
                 brush = Brush.horizontalGradient(
-                    0.0f to Color(0xE608090B),
+                    0.0f to vignetteColor,
                     0.18f to Color.Transparent,
                     0.82f to Color.Transparent,
-                    1.0f to Color(0xE608090B)
+                    1.0f to vignetteColor
                 )
             )
 
-            // Center emerald-cyan pointer needle with subtle glow
             drawLine(
-                color = MaxDozeAccent.copy(alpha = 0.35f),
+                color = accentColor.copy(alpha = 0.35f),
                 start = Offset(centerX, 4.dp.toPx()),
                 end = Offset(centerX, h - 4.dp.toPx()),
                 strokeWidth = 7.dp.toPx(),
                 cap = StrokeCap.Round
             )
             drawLine(
-                color = MaxDozeAccent,
+                color = accentColor,
                 start = Offset(centerX, 4.dp.toPx()),
                 end = Offset(centerX, h - 4.dp.toPx()),
                 strokeWidth = 3.dp.toPx(),

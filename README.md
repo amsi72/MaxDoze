@@ -12,4 +12,4 @@ Utilitário Android enxuto (Kotlin + Jetpack Compose) para controlar o **Bypass 
 - **Menu padrão AMSI72**, tela **Apoiar o projeto** (Pix + Mercado Pago) e **Sobre** com outros apps.
 
 ## Download
-- **v1.1:** [MaxDoze-v1.1.apk](https://github.com/amsi72/MaxDoze/raw/main/releases/MaxDoze-v1.1.apk)
+- **v1.2:** [MaxDoze-v1.2.apk](https://github.com/amsi72/MaxDoze/raw/v1.2/releases/MaxDoze-v1.2.apk)

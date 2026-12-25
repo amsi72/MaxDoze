@@ -7,7 +7,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Used strictly for local Wireless ADB loopback (127.0.0.1) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Used for local Wireless ADB loopback (127.0.0.1) and optional GitHub update checks -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -49,6 +50,11 @@
 
         <receiver
             android:name=".service.ScheduleAlarmReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
             android:enabled="true"
             android:exported="false" />
 

@@ -1,5 +1,10 @@
 # Changelog — MaxDoze
 
+## v1.2 (3)
+- **Correção de telemetria (`µA → mA`):** conversão precisa da corrente de microamperes para miliamperes e potência real em Watts (elimina oscilações falsas durante Bypass) + leitura aprimorada de carregador Samsung.
+- **4 Temas padrão AMSI72 (menu Cores):** Escuro, Claro, AMOLED (preto puro) e Liquid Glass com adaptação automática da barra de status e do knob rotativo.
+- **Atualização interna no app:** verificação automática/manual via GitHub Releases com download e instalação direta via `PackageInstaller` na tela Sobre (sem precisar baixar manualmente pelo navegador).
+
 ## v1.1 (2)
 - **Margens corrigidas:** espaçamento seguro abaixo da barra de status (Android 15 edge-to-edge) em todas as telas.
 - **Destaque + Telemetria:** Carga (`%`) e Temperatura (`°C`) em fontes grandes + bloco **Energia & Carregador** (Potência em W, Corrente em mA, Tensão em V, Fonte, Capacidade máxima do carregador/cabo e Saúde).
