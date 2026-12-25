@@ -2,38 +2,99 @@
 <resources>
     <string name="app_name">MaxDoze</string>
 
-    <!-- Main screen -->
-    <string name="shizuku_ok">Shizuku OK</string>
-    <string name="shizuku_permission">Autorizar Shizuku</string>
-    <string name="shizuku_offline">Shizuku inativo</string>
+    <!-- Access status & menu -->
+    <string name="access_shizuku_ok">Shizuku OK</string>
+    <string name="access_adb_ok">ADB OK</string>
+    <string name="access_root_ok">Root OK</string>
+    <string name="access_pending">Configurar acesso</string>
+    <string name="menu_access">Acesso ao sistema</string>
+    <string name="menu_battery_unrestricted">Bateria sem restrições</string>
+    <string name="menu_support">Apoiar o projeto</string>
+    <string name="menu_about">Sobre</string>
+
+    <!-- Access dialog -->
+    <string name="access_dialog_title">Acesso ao sistema</string>
+    <string name="access_dialog_desc">Escolha como o MaxDoze aplica o Bypass Charging (pass_through) no aparelho:</string>
+    <string name="access_mode_auto">Automático (Shizuku / Root / ADB)</string>
+    <string name="access_mode_shizuku">Shizuku</string>
+    <string name="access_mode_adb">Depuração sem fio (ADB TCP)</string>
+    <string name="access_mode_root">Root (su)</string>
+    <string name="access_authorize_shizuku">Autorizar Shizuku</string>
+    <string name="access_adb_port_label">Porta ADB local (127.0.0.1)</string>
+    <string name="access_adb_test">Testar ADB</string>
+    <string name="access_adb_hint">Ative \"adb tcpip 5555\" ou informe a porta ativa da depuração sem fio.</string>
+    <string name="access_adb_ok_toast">ADB conectado com sucesso!</string>
+    <string name="access_adb_fail_toast">Não foi possível conectar na porta informada.</string>
+    <string name="access_close">Fechar</string>
+
+    <!-- Battery hero & telemetry -->
     <string name="battery_status_title">Status da bateria</string>
+    <string name="battery_charge_label">Carga</string>
+    <string name="battery_temp_label">Temperatura</string>
     <string name="bypass_active">Bypass Ativo</string>
     <string name="bypass_inactive">Bypass Inativo</string>
-    <string name="charger_connected">Carregador conectado</string>
-    <string name="charger_pd_hint">Carregador conectado (use USB PD/PPS)</string>
-    <string name="charger_disconnected">Desconectado (na bateria)</string>
 
+    <string name="telemetry_title">Energia &amp; Carregador</string>
+    <string name="telemetry_power">Potência</string>
+    <string name="telemetry_current">Corrente</string>
+    <string name="telemetry_voltage">Tensão</string>
+    <string name="telemetry_source">Fonte</string>
+    <string name="telemetry_max_charger">Máx. Carregador</string>
+    <string name="telemetry_health">Saúde</string>
+    <string name="source_battery">Na bateria</string>
+    <string name="source_ac">AC / Rápido</string>
+    <string name="source_usb">USB</string>
+    <string name="source_wireless">Sem fio</string>
+    <string name="health_good">Boa</string>
+    <string name="health_overheat">Superaquecida</string>
+    <string name="health_cold">Fria</string>
+    <string name="health_over_voltage">Sobretensão</string>
+    <string name="health_unknown">Normal</string>
+
+    <!-- Direct Cut -->
     <string name="direct_cut_title">Corte Direto</string>
     <string name="direct_cut_subtitle">Pausar carga agora e alimentar a placa via USB PD</string>
     <string name="direct_cut_enable">Ativar bypass agora (%1$d%%)</string>
     <string name="direct_cut_disable">Desativar bypass direto</string>
 
+    <!-- Percentage Cut -->
     <string name="threshold_title">Corte por Percentual</string>
     <string name="threshold_subtitle">Ativar bypass automaticamente ao atingir o limite</string>
     <string name="threshold_target_label">Limite alvo</string>
 
-    <string name="shizuku_help">Abra o app Shizuku, inicie o serviço e toque em \"Autorizar Shizuku\" acima.</string>
+    <!-- Temperature Cut -->
+    <string name="temp_cut_title">Corte por Temperatura</string>
+    <string name="temp_cut_subtitle">Ativar bypass ao atingir temperatura limite da bateria</string>
+
+    <!-- Night Schedule -->
+    <string name="schedule_title">Agendamento Noturno</string>
+    <string name="schedule_subtitle">Restringir carga à noite e completar 100% antes de acordar</string>
+    <string name="schedule_start_label">Início</string>
+    <string name="schedule_limit_label">Limite noturno</string>
+    <string name="schedule_mode_alarm">Alarme do S25</string>
+    <string name="schedule_mode_fixed">Horário fixo</string>
+    <string name="schedule_next_alarm">Próximo alarme:</string>
+    <string name="schedule_no_alarm">Nenhum alarme ativo</string>
+    <string name="schedule_prewake_label">Liberar 100% antes:</string>
+    <string name="schedule_fixed_end_label">Liberar 100% às:</string>
+    <string name="schedule_summary">Carga liberada às %1$s para atingir 100%</string>
+
+    <!-- Messages -->
+    <string name="access_help_banner">Toque em \"Configurar acesso\" acima para autorizar o Shizuku, Depuração sem fio (ADB) ou Root.</string>
     <string name="error_plug_charger">Conecte um carregador USB PD/PPS para ativar o bypass.</string>
-    <string name="error_shizuku_required">Autorize o Shizuku antes de ativar o bypass.</string>
-    <string name="error_command_failed">Falha ao aplicar comando no sistema via Shizuku.</string>
+    <string name="error_access_required">Configure o acesso ao sistema (Shizuku, ADB ou Root) primeiro.</string>
+    <string name="error_command_failed">Falha ao aplicar comando no sistema.</string>
+    <string name="battery_unrestricted_ok">Uso de bateria já está sem restrições.</string>
 
     <!-- Notification -->
     <string name="notif_channel_name">Monitor de Bypass</string>
     <string name="notif_channel_desc">Controla o Bypass Charging (USB PD) em segundo plano</string>
-    <string name="notif_title_active">Bypass Ativo (%1$d%%)</string>
-    <string name="notif_title_monitoring">Monitorando carga (%1$d%% / alvo %2$d%%)</string>
+    <string name="notif_title_active">Bypass Ativo • %1$d%% (%2$s)</string>
+    <string name="notif_title_monitoring">Monitorando • %1$d%% (%2$s)</string>
     <string name="notif_text_direct">Corte direto ativo • Alimentação direta via USB PD</string>
     <string name="notif_text_threshold">Corte automático em %1$d%%</string>
+    <string name="notif_text_temp">Proteção térmica ativa (%1$d °C)</string>
+    <string name="notif_text_night">Agendamento noturno (%1$d%%)</string>
     <string name="notif_action_stop">Desativar</string>
 
     <!-- About screen (AMSI72 standard) -->
@@ -43,9 +104,25 @@
     <string name="about_feedback">Enviar sugestão ou erro</string>
     <string name="about_privacy">Política de privacidade</string>
     <string name="about_version_history">Histórico de Versões</string>
-    <string name="about_changelog">v1.0 (1) — Versão inicial: Corte Direto imediato, Corte por Percentual customizável (20%%–95%%) e controle de Bypass Charging (Pause USB PD) via Shizuku para aparelhos Samsung compatíveis.</string>
+    <string name="about_changelog">v1.1 (2) — Knob horizontal com vibração, telemetria completa de carga/carregador, Corte por Temperatura, Agendamento Noturno com Alarme do S25, múltiplos modos de acesso (Shizuku/ADB/Root), boot automático, bateria sem restrições, menu padrão, outros apps e tela Apoiar.\nv1.0 (1) — Versão inicial: Corte Direto imediato, Corte por Percentual e Bypass Charging via Shizuku.</string>
+    <string name="about_other_apps_title">Conheça meus outros apps</string>
+    <string name="about_other_apps_download">Baixar</string>
     <string name="about_made_with">Feito com ❤️ para a comunidade por</string>
     <string name="about_developer">AMSI72</string>
     <string name="about_copyright">© 2026 Amsi72.</string>
     <string name="about_rights">Todos os direitos reservados.</string>
+
+    <!-- Support screen (AMSI72 standard) -->
+    <string name="support_title">Apoiar o MaxDoze</string>
+    <string name="support_hero_title">Apoie o MaxDoze</string>
+    <string name="support_hero_subtitle">Se o MaxDoze ajuda no seu dia a dia, apoie o projeto pelo Pix ou pelo Mercado Pago.</string>
+    <string name="support_pix_title">Pix (Transferência)</string>
+    <string name="support_pix_key_label">Chave Pix (Aleatória):</string>
+    <string name="support_pix_copy_btn">Copiar chave Pix</string>
+    <string name="support_pix_copied_btn">Chave Pix copiada!</string>
+    <string name="support_pix_copied_toast">Chave Pix copiada para a área de transferência.</string>
+    <string name="support_mp_title">Mercado Pago</string>
+    <string name="support_mp_desc">Contribua de forma rápida por link de pagamento (Pix, cartão ou saldo).</string>
+    <string name="support_mp_btn">Contribuir via Mercado Pago</string>
+    <string name="support_footer">Obrigado por ajudar a manter o MaxDoze gratuito e sem anúncios!</string>
 </resources>

@@ -136,6 +136,11 @@ object ShizukuBypassController {
         }
     }
 
+    suspend fun execRaw(command: String): String? = withContext(Dispatchers.IO) {
+        val svc = ensureService() ?: return@withContext null
+        runCatching { svc.exec(command) }.getOrNull()
+    }
+
     suspend fun setPassThrough(enabled: Boolean): Boolean = withContext(Dispatchers.IO) {
         val svc = ensureService() ?: return@withContext false
         val value = if (enabled) "1" else "0"
