@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onRequestUnrestrictedBattery = { requestUnrestrictedBattery(showAlreadyOkToast = true) },
                             onToggleDirectBypass = { handleToggleDirectBypass() },
+                            onToggleSessionFullCharge = { handleToggleSessionFullCharge() },
                             onToggleThreshold = { enabled ->
                                 handleToggleAutoRule(enabled) {
                                     MaxDozeStore.setThresholdEnabled(this, enabled)
@@ -202,7 +203,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        registerReceiver(uiBatteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                uiBatteryReceiver,
+                IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                ContextCompat.RECEIVER_EXPORTED
+            )
+        }
         MaxDozeStore.refreshBattery(this)
         MaxDozeStore.refreshNextSystemAlarm(this)
 
@@ -252,6 +260,7 @@ class MainActivity : ComponentActivity() {
                     Toast.makeText(this@MainActivity, getString(R.string.error_plug_charger), Toast.LENGTH_SHORT).show()
                     return@launch
                 }
+                MaxDozeStore.setSessionFullChargeOverride(this@MainActivity, false)
                 val ok = SystemAccessManager.setPassThrough(this@MainActivity, true)
                 if (ok) {
                     MaxDozeStore.setDirectBypassActive(this@MainActivity, true)
@@ -266,6 +275,28 @@ class MainActivity : ComponentActivity() {
                     SystemAccessManager.setPassThrough(this@MainActivity, false)
                     MaxDozeStore.setBypassApplied(false)
                 }
+                BypassMonitorService.sync(this@MainActivity)
+            }
+        }
+    }
+
+    private fun handleToggleSessionFullCharge() {
+        val state = MaxDozeStore.state.value
+        val enabling = !state.sessionFullChargeOverride
+
+        lifecycleScope.launch {
+            if (enabling) {
+                if (!state.battery.isPlugged) {
+                    Toast.makeText(this@MainActivity, getString(R.string.error_plug_charger), Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                MaxDozeStore.setDirectBypassActive(this@MainActivity, false)
+                MaxDozeStore.setSessionFullChargeOverride(this@MainActivity, true)
+                SystemAccessManager.setPassThrough(this@MainActivity, false)
+                MaxDozeStore.setBypassApplied(false)
+                BypassMonitorService.sync(this@MainActivity)
+            } else {
+                MaxDozeStore.setSessionFullChargeOverride(this@MainActivity, false)
                 BypassMonitorService.sync(this@MainActivity)
             }
         }

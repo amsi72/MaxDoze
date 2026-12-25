@@ -140,26 +140,4 @@ object ShizukuBypassController {
         val svc = ensureService() ?: return@withContext null
         runCatching { svc.exec(command) }.getOrNull()
     }
-
-    suspend fun setPassThrough(enabled: Boolean): Boolean = withContext(Dispatchers.IO) {
-        val svc = ensureService() ?: return@withContext false
-        val value = if (enabled) "1" else "0"
-        val putResult = runCatching {
-            svc.exec("settings put system pass_through $value")
-        }.getOrDefault("ERR")
-        if (putResult.startsWith("ERR")) return@withContext false
-
-        val verify = runCatching {
-            svc.exec("settings get system pass_through")
-        }.getOrDefault("")
-        verify.trim() == value
-    }
-
-    suspend fun isPassThroughActive(): Boolean = withContext(Dispatchers.IO) {
-        val svc = ensureService() ?: return@withContext false
-        val result = runCatching {
-            svc.exec("settings get system pass_through")
-        }.getOrDefault("")
-        result.trim() == "1"
-    }
 }

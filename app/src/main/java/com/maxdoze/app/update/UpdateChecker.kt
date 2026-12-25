@@ -123,6 +123,7 @@ class UpdateChecker(private val context: Context) {
     private fun openWithRedirects(urlStr: String, maxRedirects: Int = 5): HttpURLConnection? {
         var current = urlStr
         repeat(maxRedirects) {
+            if (!current.startsWith("https://", ignoreCase = true)) return null
             val conn = (URL(current).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 12_000
                 readTimeout = 30_000

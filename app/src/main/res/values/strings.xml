@@ -58,11 +58,13 @@
     <string name="health_over_voltage">Sobretensão</string>
     <string name="health_unknown">Normal</string>
 
-    <!-- Direct Cut -->
+    <!-- Direct Cut & Session 100% -->
     <string name="direct_cut_title">Corte Direto</string>
     <string name="direct_cut_subtitle">Pausar carga agora e alimentar a placa via USB PD</string>
     <string name="direct_cut_enable">Ativar bypass agora (%1$d%%)</string>
     <string name="direct_cut_disable">Desativar bypass direto</string>
+    <string name="session_full_charge_enable">Carregar até 100% (esta sessão)</string>
+    <string name="session_full_charge_active">Carregando até 100% • Toque para reativar</string>
 
     <!-- Percentage Cut -->
     <string name="threshold_title">Corte por Percentual</string>
@@ -78,13 +80,13 @@
     <string name="schedule_subtitle">Restringir carga à noite e completar 100% antes de acordar</string>
     <string name="schedule_start_label">Início</string>
     <string name="schedule_limit_label">Limite noturno</string>
-    <string name="schedule_mode_alarm">Alarme do S25</string>
+    <string name="schedule_mode_alarm">Alarme do sistema</string>
     <string name="schedule_mode_fixed">Horário fixo</string>
     <string name="schedule_next_alarm">Próximo alarme:</string>
     <string name="schedule_no_alarm">Nenhum alarme ativo</string>
     <string name="schedule_prewake_label">Liberar 100% antes:</string>
     <string name="schedule_fixed_end_label">Liberar 100% às:</string>
-    <string name="schedule_summary">Carga liberada às %1$s para atingir 100%</string>
+    <string name="schedule_summary">Carga liberada às %1$s para atingir 100%%</string>
 
     <!-- Messages -->
     <string name="access_help_banner">Toque em \"Configurar acesso\" acima para autorizar o Shizuku, Depuração sem fio (ADB) ou Root.</string>
@@ -98,10 +100,14 @@
     <string name="notif_channel_desc">Controla o Bypass Charging (USB PD) em segundo plano</string>
     <string name="notif_title_active">Bypass Ativo • %1$d%% (%2$s)</string>
     <string name="notif_title_monitoring">Monitorando • %1$d%% (%2$s)</string>
+    <string name="notif_title_session_100">Carregando até 100%% • %1$d%% (%2$s)</string>
     <string name="notif_text_direct">Corte direto ativo • Alimentação direta via USB PD</string>
     <string name="notif_text_threshold">Corte automático em %1$d%%</string>
     <string name="notif_text_temp">Proteção térmica ativa (%1$d °C)</string>
     <string name="notif_text_night">Agendamento noturno (%1$d%%)</string>
+    <string name="notif_text_session_100">MaxDoze pausado nesta sessão • Retorna ao desconectar o cabo</string>
+    <string name="notif_action_charge_100">Carregar 100%</string>
+    <string name="notif_action_resume_doze">Reativar</string>
     <string name="notif_action_stop">Desativar</string>
 
     <!-- About screen (AMSI72 standard) -->
@@ -113,7 +119,7 @@
     <string name="about_auto_update">Verificação automática</string>
     <string name="about_check_update">Verificar atualização</string>
     <string name="about_version_history">Histórico de Versões</string>
-    <string name="about_changelog">v1.2 (3) — Correção da leitura de corrente (µA → mA) e potência (W), 4 temas padrão AMSI72 (Escuro, Claro, AMOLED, Liquid Glass) e atualização interna direta no app.\nv1.1 (2) — Knob horizontal com vibração, telemetria completa, Corte por Temperatura, Agendamento Noturno com Alarme do S25, ADB/Root, boot automático, menu padrão, outros apps e tela Apoiar.\nv1.0 (1) — Versão inicial: Corte Direto, Corte por Percentual e Bypass Charging via Shizuku.</string>
+    <string name="about_changelog">v1.2.1 (4) — Correção crítica do crash ao ativar o Agendamento Noturno, modo Carregar até 100% (sessão atual) na barra de notificações com retorno automático ao desconectar o cabo, hardening de segurança/Android 15 e remoção de referências a modelos específicos.\nv1.2 (3) — Correção da leitura de corrente (µA → mA) e potência (W), 4 temas padrão AMSI72 e atualização interna.\nv1.1 (2) — Knob horizontal com vibração, telemetria completa, Corte por Temperatura, Agendamento Noturno com Alarme do sistema, ADB/Root, boot automático, menu padrão, outros apps e tela Apoiar.\nv1.0 (1) — Versão inicial: Corte Direto, Corte por Percentual e Bypass Charging via Shizuku.</string>
     <string name="update_checking">Verificando atualizações…</string>
     <string name="update_up_to_date">Você já está na versão mais recente.</string>
     <string name="update_available_title">Nova versão disponível (v%1$s)</string>

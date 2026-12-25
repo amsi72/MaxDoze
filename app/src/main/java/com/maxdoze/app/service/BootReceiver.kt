@@ -11,9 +11,12 @@ class BootReceiver : BroadcastReceiver() {
             intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             MaxDozeStore.load(context)
-            // Clear direct bypass on cold boot; preserve automatic rules (%, temp, night schedule)
+            // Clear per-session overrides on cold boot; preserve automatic rules
             if (MaxDozeStore.state.value.directBypassActive) {
                 MaxDozeStore.setDirectBypassActive(context, false)
+            }
+            if (MaxDozeStore.state.value.sessionFullChargeOverride) {
+                MaxDozeStore.setSessionFullChargeOverride(context, false)
             }
             if (MaxDozeStore.state.value.hasAnyAutoRule) {
                 BypassMonitorService.sync(context)

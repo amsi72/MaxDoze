@@ -101,6 +101,7 @@ fun MainScreen(
     onTestWirelessAdb: (Int) -> Unit,
     onRequestUnrestrictedBattery: () -> Unit,
     onToggleDirectBypass: () -> Unit,
+    onToggleSessionFullCharge: () -> Unit,
     onToggleThreshold: (Boolean) -> Unit,
     onTargetPercentChange: (Int) -> Unit,
     onToggleTempCut: (Boolean) -> Unit,
@@ -271,7 +272,8 @@ fun MainScreen(
 
             DirectBypassCard(
                 uiState = uiState,
-                onToggleDirectBypass = onToggleDirectBypass
+                onToggleDirectBypass = onToggleDirectBypass,
+                onToggleSessionFullCharge = onToggleSessionFullCharge
             )
 
             ThresholdBypassCard(
@@ -660,9 +662,11 @@ private fun TelemetryCell(
 @Composable
 private fun DirectBypassCard(
     uiState: MaxDozeUiState,
-    onToggleDirectBypass: () -> Unit
+    onToggleDirectBypass: () -> Unit,
+    onToggleSessionFullCharge: () -> Unit
 ) {
     val active = uiState.directBypassActive
+    val session100 = uiState.sessionFullChargeOverride
     val accent = MaterialTheme.colorScheme.primary
 
     Surface(
@@ -748,6 +752,58 @@ private fun DirectBypassCard(
                     Text(
                         text = stringResource(R.string.direct_cut_enable, uiState.battery.level),
                         fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (session100) {
+                Button(
+                    onClick = onToggleSessionFullCharge,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaxDozeWarning,
+                        contentColor = Color(0xFF1A1200)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BatteryChargingFull,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.session_full_charge_active),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                OutlinedButton(
+                    onClick = onToggleSessionFullCharge,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.BatteryChargingFull,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.session_full_charge_enable),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }

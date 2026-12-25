@@ -1,19 +1,18 @@
 # Changelog — MaxDoze
 
+## v1.2.1 (4)
+- **Correção crítica de crash:** corrigido o erro de formatação (`100%%`) em `schedule_summary` que fechava o app ao ativar o Agendamento Noturno.
+- **Carregar até 100% (esta sessão):** botão rápido na barra suspensa (notificação) e no app para suspender o MaxDoze somente na recarga atual; ao desconectar o cabo, volta automaticamente às configurações anteriores.
+- **Hardening de segurança e Android 14/15:** allowlist estrita de comandos no `BypassShellService`, validação HTTPS no `UpdateChecker`, `ServiceCompat.startForeground` com `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` e `ContextCompat.registerReceiver(RECEIVER_EXPORTED)`.
+- **Limpeza geral:** removidas referências a modelos específicos de aparelho e métodos redundantes no `ShizukuBypassController`.
+
 ## v1.2 (3)
-- **Correção de telemetria (`µA → mA`):** conversão precisa da corrente de microamperes para miliamperes e potência real em Watts (elimina oscilações falsas durante Bypass) + leitura aprimorada de carregador Samsung.
-- **4 Temas padrão AMSI72 (menu Cores):** Escuro, Claro, AMOLED (preto puro) e Liquid Glass com adaptação automática da barra de status e do knob rotativo.
-- **Atualização interna no app:** verificação automática/manual via GitHub Releases com download e instalação direta via `PackageInstaller` na tela Sobre (sem precisar baixar manualmente pelo navegador).
+- **Correção de telemetria (`µA → mA`):** conversão precisa da corrente de microamperes para miliamperes e potência real em Watts + leitura aprimorada de carregador.
+- **4 Temas padrão AMSI72 (menu Cores):** Escuro, Claro, AMOLED (preto puro) e Liquid Glass.
+- **Atualização interna no app:** verificação automática/manual via GitHub Releases com download e instalação direta via `PackageInstaller`.
 
 ## v1.1 (2)
-- **Margens corrigidas:** espaçamento seguro abaixo da barra de status (Android 15 edge-to-edge) em todas as telas.
-- **Destaque + Telemetria:** Carga (`%`) e Temperatura (`°C`) em fontes grandes + bloco **Energia & Carregador** (Potência em W, Corrente em mA, Tensão em V, Fonte, Capacidade máxima do carregador/cabo e Saúde).
-- **Knob horizontal rotativo:** seletor tátil com vibração ponto a ponto para **Corte por Percentual** e **Corte por Temperatura**.
-- **Corte por Temperatura:** proteção térmica configurável (30 °C a 50 °C) com histerese de 1,5 °C.
-- **Agendamento Noturno + Alarme do S25:** restringe a carga à noite e libera até 100% minutos antes do próximo alarme do sistema (ou em horário fixo).
-- **Múltiplos motores de acesso:** suporte a **Shizuku**, **Depuração sem fio (ADB TCP local)** e **Root (`su`)** com diálogo de configuração.
-- **Persistência leve:** pedido de bateria sem restrições logo na abertura, reinício automático no boot (`BootReceiver`) e monitoramento 100% orientado a eventos.
-- **Padrão AMSI72:** menu overflow `⋮`, tela **Apoiar o MaxDoze** (Pix e Mercado Pago) e seção **Conheça meus outros apps** na tela **Sobre**.
+- Knob horizontal com vibração, telemetria completa, Corte por Temperatura, Agendamento Noturno com Alarme do sistema, ADB/Root, boot automático, bateria sem restrições, menu padrão, outros apps e tela Apoiar.
 
 ## v1.0 (1)
-- Versão inicial: Corte Direto imediato, Corte por Percentual e Bypass Charging (`pass_through`) via Shizuku.
+- Versão inicial: Corte Direto, Corte por Percentual e Bypass Charging (`pass_through`) via Shizuku.

@@ -42,6 +42,8 @@ data class MaxDozeUiState(
     val scheduleFixedEndMinutes: Int = 6 * 60 + 30, // 06:30
     val schedulePreWakeMinutes: Int = 15, // 15 min before alarm
     val nextSystemAlarmMillis: Long? = null,
+    // Temporary per-session 100% charge override (auto-resets when unplugged)
+    val sessionFullChargeOverride: Boolean = false,
     // Appearance & updates
     val themeMode: com.maxdoze.app.ui.theme.AppThemeMode = com.maxdoze.app.ui.theme.AppThemeMode.DARK,
     val autoUpdateEnabled: Boolean = true,
@@ -51,7 +53,7 @@ data class MaxDozeUiState(
     val battery: BatterySnapshot = BatterySnapshot()
 ) {
     val hasAnyAutoRule: Boolean
-        get() = directBypassActive || thresholdEnabled || tempCutEnabled || scheduleEnabled
+        get() = directBypassActive || thresholdEnabled || tempCutEnabled || scheduleEnabled || sessionFullChargeOverride
 }
 
 object MaxDozeStore {
@@ -71,6 +73,7 @@ object MaxDozeStore {
     private const val KEY_BATTERY_OPT_ASKED = "battery_opt_asked"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_AUTO_UPDATE = "auto_update_enabled"
+    private const val KEY_SESSION_FULL = "session_full_charge"
 
     private val _state = MutableStateFlow(MaxDozeUiState())
     val state: StateFlow<MaxDozeUiState> = _state.asStateFlow()
@@ -95,6 +98,7 @@ object MaxDozeStore {
                     scheduleUseSystemAlarm = prefs.getBoolean(KEY_SCHED_USE_ALARM, true),
                     scheduleFixedEndMinutes = prefs.getInt(KEY_SCHED_END, 6 * 60 + 30).coerceIn(0, 1439),
                     schedulePreWakeMinutes = prefs.getInt(KEY_SCHED_PREWAKE, 15).coerceIn(5, 60),
+                    sessionFullChargeOverride = prefs.getBoolean(KEY_SESSION_FULL, false),
                     themeMode = com.maxdoze.app.ui.theme.AppThemeMode.fromId(prefs.getString(KEY_THEME_MODE, null)),
                     autoUpdateEnabled = prefs.getBoolean(KEY_AUTO_UPDATE, true)
                 )
@@ -102,6 +106,11 @@ object MaxDozeStore {
         }
         refreshBattery(context)
         refreshNextSystemAlarm(context)
+    }
+
+    fun setSessionFullChargeOverride(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SESSION_FULL, enabled).apply()
+        _state.update { it.copy(sessionFullChargeOverride = enabled) }
     }
 
     fun setThemeMode(context: Context, mode: com.maxdoze.app.ui.theme.AppThemeMode) {

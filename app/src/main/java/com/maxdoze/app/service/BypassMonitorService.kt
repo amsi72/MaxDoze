@@ -10,9 +10,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.maxdoze.app.MainActivity
 import com.maxdoze.app.R
@@ -24,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.Locale
 
 class BypassMonitorService : Service() {
 
@@ -39,8 +42,12 @@ class BypassMonitorService : Service() {
                 }
                 Intent.ACTION_POWER_DISCONNECTED -> {
                     MaxDozeStore.refreshBattery(context)
+                    // Clear temporary per-session states when charger is unplugged
                     if (MaxDozeStore.state.value.directBypassActive) {
                         MaxDozeStore.setDirectBypassActive(context, false)
+                    }
+                    if (MaxDozeStore.state.value.sessionFullChargeOverride) {
+                        MaxDozeStore.setSessionFullChargeOverride(context, false)
                     }
                     evaluateAndApply()
                 }
@@ -68,12 +75,14 @@ class BypassMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        startForegroundSafe()
         when (intent?.action) {
             ACTION_STOP_ALL -> {
                 MaxDozeStore.setDirectBypassActive(this, false)
                 MaxDozeStore.setThresholdEnabled(this, false)
                 MaxDozeStore.setTempCutEnabled(this, false)
                 MaxDozeStore.setScheduleEnabled(this, false)
+                MaxDozeStore.setSessionFullChargeOverride(this, false)
                 cancelNightTriggers()
                 scope.launch {
                     SystemAccessManager.setPassThrough(this@BypassMonitorService, false)
@@ -82,8 +91,20 @@ class BypassMonitorService : Service() {
                 }
                 return START_NOT_STICKY
             }
+            ACTION_SESSION_FULL_CHARGE -> {
+                MaxDozeStore.refreshBattery(this)
+                if (MaxDozeStore.state.value.battery.isPlugged) {
+                    MaxDozeStore.setDirectBypassActive(this, false)
+                    MaxDozeStore.setSessionFullChargeOverride(this, true)
+                }
+                evaluateAndApply()
+            }
+            ACTION_RESUME_BYPASS -> {
+                MaxDozeStore.setSessionFullChargeOverride(this, false)
+                MaxDozeStore.refreshBattery(this)
+                evaluateAndApply()
+            }
             else -> {
-                startForeground(NOTIF_ID, buildNotification())
                 MaxDozeStore.refreshBattery(this)
                 MaxDozeStore.refreshNextSystemAlarm(this)
                 scheduleNightTriggers()
@@ -91,6 +112,17 @@ class BypassMonitorService : Service() {
             }
         }
         return START_STICKY
+    }
+
+    private fun startForegroundSafe() {
+        runCatching {
+            val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            } else {
+                0
+            }
+            ServiceCompat.startForeground(this, NOTIF_ID, buildNotification(), fgsType)
+        }
     }
 
     private fun evaluateAndApply() {
@@ -101,48 +133,55 @@ class BypassMonitorService : Service() {
         var reason = ""
 
         if (current.battery.isPlugged) {
-            val inPreWakeTopUp = MaxDozeStore.isInPreWakeTopUpWindow(current)
-            val tempTriggered = current.tempCutEnabled && if (current.bypassApplied && current.activeReason == REASON_TEMP) {
-                current.battery.temperatureC > (current.targetTempC - 1.5f)
+            if (current.sessionFullChargeOverride) {
+                // Temporarily paused for this charging session so battery reaches 100%
+                shouldEnableBypass = false
+                reason = ""
             } else {
-                current.battery.temperatureC >= current.targetTempC
-            }
+                val inPreWakeTopUp = MaxDozeStore.isInPreWakeTopUpWindow(current)
+                val tempTriggered = current.tempCutEnabled && if (current.bypassApplied && current.activeReason == REASON_TEMP) {
+                    current.battery.temperatureC > (current.targetTempC - 1.5f)
+                } else {
+                    current.battery.temperatureC >= current.targetTempC
+                }
 
-            val nightTriggered = MaxDozeStore.isInsideNightBypassWindow(current) && if (current.bypassApplied && current.activeReason == REASON_NIGHT) {
-                current.battery.level > (current.scheduleTargetPercent - 2)
-            } else {
-                current.battery.level >= current.scheduleTargetPercent
-            }
+                val nightTriggered = MaxDozeStore.isInsideNightBypassWindow(current) && if (current.bypassApplied && current.activeReason == REASON_NIGHT) {
+                    current.battery.level > (current.scheduleTargetPercent - 2)
+                } else {
+                    current.battery.level >= current.scheduleTargetPercent
+                }
 
-            val percentTriggered = current.thresholdEnabled && !inPreWakeTopUp && if (current.bypassApplied && current.activeReason == REASON_PERCENT) {
-                current.battery.level > (current.targetPercent - 2)
-            } else {
-                current.battery.level >= current.targetPercent
-            }
+                val percentTriggered = current.thresholdEnabled && !inPreWakeTopUp && if (current.bypassApplied && current.activeReason == REASON_PERCENT) {
+                    current.battery.level > (current.targetPercent - 2)
+                } else {
+                    current.battery.level >= current.targetPercent
+                }
 
-            when {
-                current.directBypassActive -> {
-                    shouldEnableBypass = true
-                    reason = REASON_DIRECT
-                }
-                tempTriggered -> {
-                    shouldEnableBypass = true
-                    reason = REASON_TEMP
-                }
-                inPreWakeTopUp -> {
-                    // Release bypass before wake-up alarm so battery reaches 100%
-                    shouldEnableBypass = false
-                    reason = ""
-                }
-                nightTriggered -> {
-                    shouldEnableBypass = true
-                    reason = REASON_NIGHT
-                }
-                percentTriggered -> {
-                    shouldEnableBypass = true
-                    reason = REASON_PERCENT
+                when {
+                    current.directBypassActive -> {
+                        shouldEnableBypass = true
+                        reason = REASON_DIRECT
+                    }
+                    tempTriggered -> {
+                        shouldEnableBypass = true
+                        reason = REASON_TEMP
+                    }
+                    inPreWakeTopUp -> {
+                        shouldEnableBypass = false
+                        reason = ""
+                    }
+                    nightTriggered -> {
+                        shouldEnableBypass = true
+                        reason = REASON_NIGHT
+                    }
+                    percentTriggered -> {
+                        shouldEnableBypass = true
+                        reason = REASON_PERCENT
+                    }
                 }
             }
+        } else if (current.sessionFullChargeOverride) {
+            MaxDozeStore.setSessionFullChargeOverride(this, false)
         }
 
         scope.launch {
@@ -158,7 +197,7 @@ class BypassMonitorService : Service() {
                     MaxDozeStore.setBypassApplied(false)
                 }
             }
-            if (!shouldStayRunning) {
+            if (!MaxDozeStore.state.value.hasAnyAutoRule) {
                 cancelNightTriggers()
                 stopSelf()
             } else {
@@ -175,38 +214,40 @@ class BypassMonitorService : Service() {
             return
         }
 
-        // 1. Schedule start time trigger
-        val startMillis = nextOccurrenceMillis(state.scheduleStartMinutes)
-        am.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            startMillis,
-            alarmPendingIntent(REQ_SCHED_START)
-        )
-
-        // 2. Schedule pre-wake release trigger
-        val releaseMillis = if (state.scheduleUseSystemAlarm) {
-            val alarmMs = state.nextSystemAlarmMillis
-            if (alarmMs != null) {
-                val target = alarmMs - state.schedulePreWakeMinutes * 60_000L
-                if (target > System.currentTimeMillis()) target else null
-            } else null
-        } else {
-            nextOccurrenceMillis(state.scheduleFixedEndMinutes)
-        }
-
-        if (releaseMillis != null) {
+        runCatching {
+            val startMillis = nextOccurrenceMillis(state.scheduleStartMinutes)
             am.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
-                releaseMillis,
-                alarmPendingIntent(REQ_SCHED_RELEASE)
+                startMillis,
+                alarmPendingIntent(REQ_SCHED_START)
             )
+
+            val releaseMillis = if (state.scheduleUseSystemAlarm) {
+                val alarmMs = state.nextSystemAlarmMillis
+                if (alarmMs != null) {
+                    val target = alarmMs - state.schedulePreWakeMinutes * 60_000L
+                    if (target > System.currentTimeMillis()) target else null
+                } else null
+            } else {
+                nextOccurrenceMillis(state.scheduleFixedEndMinutes)
+            }
+
+            if (releaseMillis != null) {
+                am.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    releaseMillis,
+                    alarmPendingIntent(REQ_SCHED_RELEASE)
+                )
+            }
         }
     }
 
     private fun cancelNightTriggers() {
         val am = getSystemService(AlarmManager::class.java) ?: return
-        am.cancel(alarmPendingIntent(REQ_SCHED_START))
-        am.cancel(alarmPendingIntent(REQ_SCHED_RELEASE))
+        runCatching {
+            am.cancel(alarmPendingIntent(REQ_SCHED_START))
+            am.cancel(alarmPendingIntent(REQ_SCHED_RELEASE))
+        }
     }
 
     private fun alarmPendingIntent(requestCode: Int): PendingIntent {
@@ -241,8 +282,10 @@ class BypassMonitorService : Service() {
             addAction(Intent.ACTION_POWER_DISCONNECTED)
             addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
         }
-        registerReceiver(batteryReceiver, filter)
-        receiverRegistered = true
+        runCatching {
+            ContextCompat.registerReceiver(this, batteryReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
+            receiverRegistered = true
+        }
     }
 
     private fun createChannel() {
@@ -255,7 +298,7 @@ class BypassMonitorService : Service() {
                 description = getString(R.string.notif_channel_desc)
                 setShowBadge(false)
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
 
@@ -275,15 +318,28 @@ class BypassMonitorService : Service() {
             Intent(this, BypassMonitorService::class.java).apply { action = ACTION_STOP_ALL },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val sessionToggleIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, BypassMonitorService::class.java).apply {
+                action = if (state.sessionFullChargeOverride) ACTION_RESUME_BYPASS else ACTION_SESSION_FULL_CHARGE
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-        val tempText = String.format("%.1f °C", state.battery.temperatureC)
-        val title = if (state.bypassApplied) {
-            getString(R.string.notif_title_active, state.battery.level, tempText)
-        } else {
-            getString(R.string.notif_title_monitoring, state.battery.level, tempText)
+        val tempText = String.format(Locale.getDefault(), "%.1f °C", state.battery.temperatureC)
+        val title = when {
+            state.sessionFullChargeOverride ->
+                getString(R.string.notif_title_session_100, state.battery.level, tempText)
+            state.bypassApplied ->
+                getString(R.string.notif_title_active, state.battery.level, tempText)
+            else ->
+                getString(R.string.notif_title_monitoring, state.battery.level, tempText)
         }
 
         val text = when {
+            state.sessionFullChargeOverride ->
+                getString(R.string.notif_text_session_100)
             state.bypassApplied && state.activeReason == REASON_DIRECT ->
                 getString(R.string.notif_text_direct)
             state.bypassApplied && state.activeReason == REASON_TEMP ->
@@ -298,19 +354,30 @@ class BypassMonitorService : Service() {
                 getString(R.string.notif_text_night, state.scheduleTargetPercent)
         }
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_bolt)
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)
-            .addAction(0, getString(R.string.notif_action_stop), stopIntent)
-            .build()
+
+        if (state.battery.isPlugged) {
+            val sessionLabel = if (state.sessionFullChargeOverride) {
+                getString(R.string.notif_action_resume_doze)
+            } else {
+                getString(R.string.notif_action_charge_100)
+            }
+            builder.addAction(0, sessionLabel, sessionToggleIntent)
+        }
+        builder.addAction(0, getString(R.string.notif_action_stop), stopIntent)
+        return builder.build()
     }
 
     private fun updateNotification() {
-        getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification())
+        runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIF_ID, buildNotification())
+        }
     }
 
     override fun onDestroy() {
@@ -331,6 +398,8 @@ class BypassMonitorService : Service() {
         private const val REQ_SCHED_RELEASE = 2002
         private const val ACTION_SYNC = "com.maxdoze.app.ACTION_SYNC"
         private const val ACTION_STOP_ALL = "com.maxdoze.app.ACTION_STOP_ALL"
+        private const val ACTION_SESSION_FULL_CHARGE = "com.maxdoze.app.ACTION_SESSION_FULL_CHARGE"
+        private const val ACTION_RESUME_BYPASS = "com.maxdoze.app.ACTION_RESUME_BYPASS"
 
         private const val REASON_DIRECT = "direct"
         private const val REASON_TEMP = "temp"
@@ -342,10 +411,12 @@ class BypassMonitorService : Service() {
             val intent = Intent(context, BypassMonitorService::class.java).apply {
                 action = if (state.hasAnyAutoRule) ACTION_SYNC else ACTION_STOP_ALL
             }
-            if (state.hasAnyAutoRule) {
-                ContextCompat.startForegroundService(context, intent)
-            } else {
-                context.stopService(intent)
+            runCatching {
+                if (state.hasAnyAutoRule) {
+                    ContextCompat.startForegroundService(context, intent)
+                } else {
+                    context.stopService(intent)
+                }
             }
         }
     }
